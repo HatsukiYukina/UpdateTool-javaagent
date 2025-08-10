@@ -1,0 +1,57 @@
+plugins {
+    id 'java'
+    id 'application'
+}
+
+group 'org.example.updater'
+version '1.0.0'
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation 'net.java.dev.jna:jna:5.13.0'
+    implementation 'net.java.dev.jna:jna-platform:5.13.0'
+}
+
+application {
+    mainClass = 'org.example.UpdateAgent'
+}
+
+jar {
+    archiveFileName = 'update-agent.jar'
+
+    manifest {
+        from file("${projectDir}/src/main/resources/MANIFEST.MF")
+        attributes(
+                'Premain-Class': 'org.example.UpdateAgent',
+                'Can-Redefine-Classes': 'true',
+                'Can-Retransform-Classes': 'true',
+                'Agent-Class': 'org.example.UpdateAgent'
+        )
+    }
+
+    from {
+        configurations.runtimeClasspath.collect { it.isDirectory() ? it : zipTree(it) }
+    } {
+        exclude 'META-INF/*.SF'
+        exclude 'META-INF/*.DSA'
+        exclude 'META-INF/*.RSA'
+    }
+
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}
+
+
+task copyAgent(type: Copy) {
+    from jar
+    into file("$buildDir/dist")
+}
+
+task copyUpdaterScript(type: Copy) {
+    from file('update.exe')
+    into file("$buildDir/dist")
+}
+
+build.dependsOn copyAgent, copyUpdaterScript
